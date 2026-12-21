@@ -16,6 +16,7 @@ flowchart TB
 
         KV["Azure Key Vault (RBAC + Purge Protection)<br/>CMK + Disk Encryption Set"]
         POLICY{"SAP HANA 14 TB<br/>Policy Dispatcher"}
+        SNAP["CMK Incremental Disk Snapshot<br/>(snap-poc-linux-20261221-0544)"]
         RSV["Recovery Services Vault (rsv-cloud-poc-ci)<br/>Geo-Redundant + CRR + 14-Day Soft Delete"]
         ST["Backup Storage (stcloudpocsalman26)<br/>Standard_GRS | Firewall: Deny (2 Subnets)<br/>fs-backup/ | hana/data/ | hana/log/"]
         OBS["Observability & Integrity<br/>backup_status.json + Prometheus .prom<br/>SHA-256 Restore Drill"]
@@ -28,14 +29,16 @@ flowchart TB
 
     KV -. "CMK Disk Encryption" .-> LVM
     KV -. "CMK Disk Encryption" .-> WVM
+    LVM -- "FS-Consistent VM Backup" --> RSV
+    WVM -- "VSS App-Consistent Backup" --> RSV
     LVM --> POLICY
     POLICY -- "<= 14 TB Daily or Sunday Full" --> ST
-    POLICY -- "> 14 TB (Mon-Sat Incremental)" --> RSV
-    WVM -- "VSS App-Consistent Backup" --> RSV
+    POLICY -- "> 14 TB (Mon-Sat Incremental)" --> SNAP
     LVM -- "IMDS OAuth Token over Service Endpoint" --> ST
     LVM --> OBS
     ST -- "Async GRS Replication" --> DR_ST
     RSV -- "Cross-Region Replication" --> DR_RSV
+
 ```
 
 ---
