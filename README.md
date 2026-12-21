@@ -91,7 +91,7 @@ flowchart TB
 * **`audit_poc_end_to_end.sh`** — Read-only Azure CLI audit script that verifies all 8 architecture layers (networking, CMK, GRS storage, lifecycle rules, RSV jobs/recovery points, CMK snapshot, live in-guest IMDS uploads, Windows VSS, SHA-256, and Prometheus metrics).
 * **`poc_audit_report.txt`** — Captured terminal verification output from the full end-to-end CLI audit (with account IDs scrubbed).
 * **`poc_infra_template.json`** — Exported Azure Resource Manager (ARM) infrastructure blueprint of `rg-cloud-poc-backup`.
-
+* **[Lab Notes & Engineering Log (Wiki)](https://github.com/MdSalmanH/azure-zerotrust-backup-dr-poc/wiki)** — CLI runbook, troubleshooting notes, design trade-offs, and future iterations.
 ---
 
 ## Enterprise Production Hardening Roadmap
