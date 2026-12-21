@@ -1,0 +1,883 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "diskEncryptionSets_des_cloud_poc_backup_name": {
+      "type": "String"
+    },
+    "networkInterfaces_vm_cloud_poc_linux_01VMNic_name": {
+      "type": "String"
+    },
+    "networkInterfaces_vm_cloud_poc_win_01VMNic_name": {
+      "type": "String"
+    },
+    "networkSecurityGroups_nsg_cloud_poc_private_vm_name": {
+      "type": "String"
+    },
+    "snapshots_snap_poc_linux_20261221_0544_name": {
+      "type": "String"
+    },
+    "storageAccounts_stcloudpocsalman26_name": {
+      "type": "String"
+    },
+    "vaults_kv_cloud_poc_salman_name": {
+      "type": "String"
+    },
+    "vaults_rsv_cloud_poc_ci_name": {
+      "type": "String"
+    },
+    "virtualMachines_vm_cloud_poc_linux_01_name": {
+      "type": "String"
+    },
+    "virtualMachines_vm_cloud_poc_win_01_name": {
+      "type": "String"
+    },
+    "virtualNetworks_vnet_cloud_poc_ci_name": {
+      "type": "String"
+    }
+  },
+  "resources": [
+    {
+      "apiVersion": "2026-06-01-preview",
+      "location": "centralindia",
+      "name": "[parameters('vaults_kv_cloud_poc_salman_name')]",
+      "properties": {
+        "accessPolicies": [],
+        "enablePurgeProtection": true,
+        "enableRbacAuthorization": true,
+        "enableSoftDelete": true,
+        "enabledForDeployment": false,
+        "enabledForDiskEncryption": false,
+        "enabledForTemplateDeployment": false,
+        "networkAcls": {
+          "bypass": "None",
+          "defaultAction": "Allow",
+          "ipRules": [],
+          "virtualNetworkRules": []
+        },
+        "provisioningState": "Succeeded",
+        "publicNetworkAccess": "Enabled",
+        "sku": {
+          "family": "A",
+          "name": "Standard"
+        },
+        "softDeleteRetentionInDays": 90,
+        "tenantId": "YOUR-TENANT-ID",
+        "vaultUri": "[concat('https://', parameters('vaults_kv_cloud_poc_salman_name'), '.vault.azure.net/')]"
+      },
+      "type": "Microsoft.KeyVault/vaults"
+    },
+    {
+      "apiVersion": "2026-03-01",
+      "location": "centralindia",
+      "name": "[parameters('networkSecurityGroups_nsg_cloud_poc_private_vm_name')]",
+      "properties": {
+        "securityRules": []
+      },
+      "type": "Microsoft.Network/networkSecurityGroups"
+    },
+    {
+      "apiVersion": "2026-08-31-preview",
+      "location": "centralindia",
+      "name": "[parameters('vaults_rsv_cloud_poc_ci_name')]",
+      "properties": {
+        "costManagementSettings": {
+          "granularityLevel": "VaultLevel"
+        },
+        "monitoringSettings": {
+          "azureMonitorAlertSettings": {
+            "alertsForAllFailoverIssues": "Enabled",
+            "alertsForAllJobFailures": "Enabled",
+            "alertsForAllReplicationIssues": "Enabled"
+          },
+          "classicAlertSettings": {
+            "alertsForCriticalOperations": "Enabled",
+            "emailNotificationsForSiteRecovery": "Enabled"
+          }
+        },
+        "publicNetworkAccess": "Enabled",
+        "redundancySettings": {
+          "crossRegionRestore": "Enabled",
+          "standardTierStorageRedundancy": "GeoRedundant"
+        },
+        "regionOfChoiceSettings": {
+          "status": "Disabled"
+        },
+        "restoreSettings": {
+          "crossSubscriptionRestoreSettings": {
+            "crossSubscriptionRestoreState": "Enabled"
+          }
+        },
+        "securitySettings": {
+          "softDeleteSettings": {
+            "enhancedSecurityState": "AlwaysON",
+            "softDeleteRetentionPeriodInDays": 14,
+            "softDeleteState": "AlwaysON"
+          },
+          "sourceScanConfiguration": {
+            "state": "Disabled"
+          }
+        }
+      },
+      "sku": {
+        "name": "Standard"
+      },
+      "type": "Microsoft.RecoveryServices/vaults"
+    },
+    {
+      "apiVersion": "2026-03-02",
+      "dependsOn": [
+        "[resourceId('Microsoft.KeyVault/vaults', parameters('vaults_kv_cloud_poc_salman_name'))]"
+      ],
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "location": "centralindia",
+      "name": "[parameters('diskEncryptionSets_des_cloud_poc_backup_name')]",
+      "properties": {
+        "activeKey": {
+          "keyUrl": "https://kv-cloud-poc-salman.vault.azure.net/keys/key-cloud-poc-backup-cmk/cae9347f4c154177bdfbd2f2c8539570",
+          "sourceVault": {
+            "id": "[resourceId('Microsoft.KeyVault/vaults', parameters('vaults_kv_cloud_poc_salman_name'))]"
+          }
+        },
+        "encryptionType": "EncryptionAtRestWithCustomerKey"
+      },
+      "type": "Microsoft.Compute/diskEncryptionSets"
+    },
+    {
+      "apiVersion": "2026-03-02",
+      "dependsOn": [
+        "[resourceId('Microsoft.Compute/diskEncryptionSets', parameters('diskEncryptionSets_des_cloud_poc_backup_name'))]"
+      ],
+      "location": "centralindia",
+      "name": "[parameters('snapshots_snap_poc_linux_20261221_0544_name')]",
+      "properties": {
+        "creationData": {
+          "createOption": "Copy",
+          "sourceResourceId": "[resourceId('Microsoft.Compute/disks', 'vm-cloud-poc-linux-01_OsDisk_1_89104acdc3d04d41a9efea6a6dfad651')]"
+        },
+        "diskSizeGB": 30,
+        "encryption": {
+          "diskEncryptionSetId": "[resourceId('Microsoft.Compute/diskEncryptionSets', parameters('diskEncryptionSets_des_cloud_poc_backup_name'))]",
+          "type": "EncryptionAtRestWithCustomerKey"
+        },
+        "hyperVGeneration": "V2",
+        "incremental": true,
+        "networkAccessPolicy": "AllowAll",
+        "osType": "Linux",
+        "publicNetworkAccess": "Enabled",
+        "supportedCapabilities": {
+          "acceleratedNetwork": true,
+          "architecture": "x64",
+          "diskControllerTypes": "SCSI, NVMe"
+        },
+        "supportsHibernation": true
+      },
+      "sku": {
+        "name": "Standard_LRS",
+        "tier": "Standard"
+      },
+      "tags": {
+        "BackupType": "DailySnapshot",
+        "Policy": "Over14TB"
+      },
+      "type": "Microsoft.Compute/snapshots"
+    },
+    {
+      "apiVersion": "2026-06-01-preview",
+      "dependsOn": [
+        "[resourceId('Microsoft.KeyVault/vaults', parameters('vaults_kv_cloud_poc_salman_name'))]"
+      ],
+      "location": "centralindia",
+      "name": "[concat(parameters('vaults_kv_cloud_poc_salman_name'), '/key-cloud-poc-backup-cmk')]",
+      "properties": {
+        "attributes": {
+          "enabled": true,
+          "exportable": false
+        }
+      },
+      "type": "Microsoft.KeyVault/vaults/keys"
+    },
+    {
+      "apiVersion": "2026-03-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_cloud_poc_ci_name'), 'snet-linux-az1')]"
+      ],
+      "kind": "Regular",
+      "location": "centralindia",
+      "name": "[parameters('networkInterfaces_vm_cloud_poc_linux_01VMNic_name')]",
+      "properties": {
+        "auxiliaryMode": "None",
+        "auxiliarySku": "None",
+        "disableTcpStateTracking": false,
+        "dnsSettings": {
+          "dnsServers": []
+        },
+        "enableAcceleratedNetworking": false,
+        "enableIPForwarding": false,
+        "ipConfigurations": [
+          {
+            "id": "[concat(resourceId('Microsoft.Network/networkInterfaces', parameters('networkInterfaces_vm_cloud_poc_linux_01VMNic_name')), '/ipConfigurations/ipconfigvm-cloud-poc-linux-01')]",
+            "name": "ipconfigvm-cloud-poc-linux-01",
+            "properties": {
+              "primary": true,
+              "privateIPAddress": "10.1.1.4",
+              "privateIPAddressVersion": "IPv4",
+              "privateIPAllocationMethod": "Dynamic",
+              "subnet": {
+                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_cloud_poc_ci_name'), 'snet-linux-az1')]"
+              }
+            }
+          }
+        ],
+        "nicType": "Standard"
+      },
+      "tags": {
+        "BackupPlan": "CloudPoC"
+      },
+      "type": "Microsoft.Network/networkInterfaces"
+    },
+    {
+      "apiVersion": "2026-03-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_cloud_poc_ci_name'), 'snet-win-az2')]"
+      ],
+      "kind": "Regular",
+      "location": "centralindia",
+      "name": "[parameters('networkInterfaces_vm_cloud_poc_win_01VMNic_name')]",
+      "properties": {
+        "auxiliaryMode": "None",
+        "auxiliarySku": "None",
+        "disableTcpStateTracking": false,
+        "dnsSettings": {
+          "dnsServers": []
+        },
+        "enableAcceleratedNetworking": false,
+        "enableIPForwarding": false,
+        "ipConfigurations": [
+          {
+            "id": "[concat(resourceId('Microsoft.Network/networkInterfaces', parameters('networkInterfaces_vm_cloud_poc_win_01VMNic_name')), '/ipConfigurations/ipconfigvm-cloud-poc-win-01')]",
+            "name": "ipconfigvm-cloud-poc-win-01",
+            "properties": {
+              "primary": true,
+              "privateIPAddress": "10.1.2.4",
+              "privateIPAddressVersion": "IPv4",
+              "privateIPAllocationMethod": "Dynamic",
+              "subnet": {
+                "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_cloud_poc_ci_name'), 'snet-win-az2')]"
+              }
+            }
+          }
+        ],
+        "nicType": "Standard"
+      },
+      "tags": {
+        "BackupPlan": "CloudPoC"
+      },
+      "type": "Microsoft.Network/networkInterfaces"
+    },
+    {
+      "apiVersion": "2026-03-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('networkSecurityGroups_nsg_cloud_poc_private_vm_name'))]"
+      ],
+      "location": "centralindia",
+      "name": "[parameters('virtualNetworks_vnet_cloud_poc_ci_name')]",
+      "properties": {
+        "addressSpace": {
+          "addressPrefixes": [
+            "10.1.0.0/16"
+          ]
+        },
+        "enableDdosProtection": false,
+        "encryption": {
+          "enabled": false,
+          "enforcement": "AllowUnencrypted"
+        },
+        "privateEndpointVNetPolicies": "Disabled",
+        "subnets": [
+          {
+            "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_cloud_poc_ci_name'), 'snet-linux-az1')]",
+            "name": "snet-linux-az1",
+            "properties": {
+              "addressPrefixes": [
+                "10.1.1.0/24"
+              ],
+              "defaultOutboundAccess": false,
+              "delegations": [],
+              "networkSecurityGroup": {
+                "id": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('networkSecurityGroups_nsg_cloud_poc_private_vm_name'))]"
+              },
+              "privateEndpointNetworkPolicies": "Disabled",
+              "privateLinkServiceNetworkPolicies": "Enabled",
+              "serviceEndpoints": [
+                {
+                  "locations": [
+                    "centralindia",
+                    "southindia"
+                  ],
+                  "service": "Microsoft.Storage"
+                }
+              ]
+            }
+          },
+          {
+            "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_cloud_poc_ci_name'), 'snet-win-az2')]",
+            "name": "snet-win-az2",
+            "properties": {
+              "addressPrefixes": [
+                "10.1.2.0/24"
+              ],
+              "defaultOutboundAccess": false,
+              "delegations": [],
+              "networkSecurityGroup": {
+                "id": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('networkSecurityGroups_nsg_cloud_poc_private_vm_name'))]"
+              },
+              "privateEndpointNetworkPolicies": "Disabled",
+              "privateLinkServiceNetworkPolicies": "Enabled",
+              "serviceEndpoints": [
+                {
+                  "locations": [
+                    "centralindia",
+                    "southindia"
+                  ],
+                  "service": "Microsoft.Storage"
+                }
+              ]
+            }
+          }
+        ],
+        "virtualNetworkPeerings": []
+      },
+      "type": "Microsoft.Network/virtualNetworks"
+    },
+    {
+      "apiVersion": "2026-08-31-preview",
+      "dependsOn": [
+        "[resourceId('Microsoft.RecoveryServices/vaults', parameters('vaults_rsv_cloud_poc_ci_name'))]"
+      ],
+      "name": "[concat(parameters('vaults_rsv_cloud_poc_ci_name'), '/DefaultPolicy')]",
+      "properties": {
+        "backupManagementType": "AzureIaasVM",
+        "instantRPDetails": {},
+        "instantRpRetentionRangeInDays": 2,
+        "policyType": "V1",
+        "protectedItemsCount": 0,
+        "retentionPolicy": {
+          "dailySchedule": {
+            "retentionDuration": {
+              "count": 30,
+              "durationType": "Days"
+            },
+            "retentionTimes": [
+              "2026-12-21T14:30:00Z"
+            ]
+          },
+          "retentionPolicyType": "LongTermRetentionPolicy"
+        },
+        "schedulePolicy": {
+          "schedulePolicyType": "SimpleSchedulePolicy",
+          "scheduleRunFrequency": "Daily",
+          "scheduleRunTimes": [
+            "2026-12-21T14:30:00Z"
+          ],
+          "scheduleWeeklyFrequency": 0
+        },
+        "timeZone": "UTC"
+      },
+      "type": "Microsoft.RecoveryServices/vaults/backupPolicies"
+    },
+    {
+      "apiVersion": "2026-08-31-preview",
+      "dependsOn": [
+        "[resourceId('Microsoft.RecoveryServices/vaults', parameters('vaults_rsv_cloud_poc_ci_name'))]"
+      ],
+      "name": "[concat(parameters('vaults_rsv_cloud_poc_ci_name'), '/EnhancedPolicy')]",
+      "properties": {
+        "backupManagementType": "AzureIaasVM",
+        "instantRPDetails": {},
+        "instantRpRetentionRangeInDays": 2,
+        "policyType": "V2",
+        "protectedItemsCount": 0,
+        "retentionPolicy": {
+          "dailySchedule": {
+            "retentionDuration": {
+              "count": 30,
+              "durationType": "Days"
+            },
+            "retentionTimes": [
+              "2026-12-21T08:00:00Z"
+            ]
+          },
+          "retentionPolicyType": "LongTermRetentionPolicy"
+        },
+        "schedulePolicy": {
+          "hourlySchedule": {
+            "interval": 4,
+            "scheduleWindowDuration": 12,
+            "scheduleWindowStartTime": "2026-12-21T08:00:00Z"
+          },
+          "schedulePolicyType": "SimpleSchedulePolicyV2",
+          "scheduleRunFrequency": "Hourly"
+        },
+        "timeZone": "UTC"
+      },
+      "type": "Microsoft.RecoveryServices/vaults/backupPolicies"
+    },
+    {
+      "apiVersion": "2026-08-31-preview",
+      "dependsOn": [
+        "[resourceId('Microsoft.RecoveryServices/vaults', parameters('vaults_rsv_cloud_poc_ci_name'))]"
+      ],
+      "name": "[concat(parameters('vaults_rsv_cloud_poc_ci_name'), '/HourlyLogBackup')]",
+      "properties": {
+        "backupManagementType": "AzureWorkload",
+        "protectedItemsCount": 0,
+        "settings": {
+          "isCompression": false,
+          "issqlcompression": false,
+          "timeZone": "UTC"
+        },
+        "subProtectionPolicy": [
+          {
+            "policyType": "Full",
+            "retentionPolicy": {
+              "dailySchedule": {
+                "retentionDuration": {
+                  "count": 30,
+                  "durationType": "Days"
+                },
+                "retentionTimes": [
+                  "2026-12-21T14:30:00Z"
+                ]
+              },
+              "retentionPolicyType": "LongTermRetentionPolicy"
+            },
+            "schedulePolicy": {
+              "schedulePolicyType": "SimpleSchedulePolicy",
+              "scheduleRunFrequency": "Daily",
+              "scheduleRunTimes": [
+                "2026-12-21T14:30:00Z"
+              ],
+              "scheduleWeeklyFrequency": 0
+            }
+          },
+          {
+            "policyType": "Log",
+            "retentionPolicy": {
+              "retentionDuration": {
+                "count": 30,
+                "durationType": "Days"
+              },
+              "retentionPolicyType": "SimpleRetentionPolicy"
+            },
+            "schedulePolicy": {
+              "scheduleFrequencyInMins": 60,
+              "schedulePolicyType": "LogSchedulePolicy"
+            }
+          }
+        ],
+        "workLoadType": "SQLDataBase"
+      },
+      "type": "Microsoft.RecoveryServices/vaults/backupPolicies"
+    },
+    {
+      "apiVersion": "2026-08-31-preview",
+      "dependsOn": [
+        "[resourceId('Microsoft.RecoveryServices/vaults', parameters('vaults_rsv_cloud_poc_ci_name'))]"
+      ],
+      "name": "[concat(parameters('vaults_rsv_cloud_poc_ci_name'), '/defaultAlertSetting')]",
+      "properties": {
+        "customEmailAddresses": [],
+        "sendToOwners": "DoNotSend"
+      },
+      "type": "Microsoft.RecoveryServices/vaults/replicationAlertSettings"
+    },
+    {
+      "apiVersion": "2026-08-31-preview",
+      "dependsOn": [
+        "[resourceId('Microsoft.RecoveryServices/vaults', parameters('vaults_rsv_cloud_poc_ci_name'))]"
+      ],
+      "name": "[concat(parameters('vaults_rsv_cloud_poc_ci_name'), '/default')]",
+      "properties": {},
+      "type": "Microsoft.RecoveryServices/vaults/replicationVaultSettings"
+    },
+    {
+      "apiVersion": "2026-09-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccounts_stcloudpocsalman26_name'))]"
+      ],
+      "name": "[concat(parameters('storageAccounts_stcloudpocsalman26_name'), '/default')]",
+      "properties": {
+        "cors": {
+          "corsRules": []
+        },
+        "deleteRetentionPolicy": {
+          "allowPermanentDelete": false,
+          "enabled": false
+        },
+        "staticWebsite": {
+          "enabled": false
+        }
+      },
+      "sku": {
+        "name": "Standard_GRS",
+        "tier": "Standard"
+      },
+      "type": "Microsoft.Storage/storageAccounts/blobServices"
+    },
+    {
+      "apiVersion": "2026-09-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccounts_stcloudpocsalman26_name'))]"
+      ],
+      "name": "[concat(parameters('storageAccounts_stcloudpocsalman26_name'), '/default')]",
+      "properties": {
+        "cors": {
+          "corsRules": []
+        },
+        "protocolSettings": {
+          "smb": {}
+        },
+        "shareDeleteRetentionPolicy": {
+          "days": 7,
+          "enabled": true
+        }
+      },
+      "sku": {
+        "name": "Standard_GRS",
+        "tier": "Standard"
+      },
+      "type": "Microsoft.Storage/storageAccounts/fileServices"
+    },
+    {
+      "apiVersion": "2026-09-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccounts_stcloudpocsalman26_name'))]"
+      ],
+      "name": "[concat(parameters('storageAccounts_stcloudpocsalman26_name'), '/default')]",
+      "properties": {
+        "cors": {
+          "corsRules": []
+        }
+      },
+      "type": "Microsoft.Storage/storageAccounts/queueServices"
+    },
+    {
+      "apiVersion": "2026-09-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccounts_stcloudpocsalman26_name'))]"
+      ],
+      "name": "[concat(parameters('storageAccounts_stcloudpocsalman26_name'), '/default')]",
+      "properties": {
+        "cors": {
+          "corsRules": []
+        }
+      },
+      "type": "Microsoft.Storage/storageAccounts/tableServices"
+    },
+    {
+      "apiVersion": "2026-04-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Compute/diskEncryptionSets', parameters('diskEncryptionSets_des_cloud_poc_backup_name'))]",
+        "[resourceId('Microsoft.Network/networkInterfaces', parameters('networkInterfaces_vm_cloud_poc_linux_01VMNic_name'))]"
+      ],
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "location": "centralindia",
+      "name": "[parameters('virtualMachines_vm_cloud_poc_linux_01_name')]",
+      "properties": {
+        "hardwareProfile": {
+          "vmSize": "Standard_B2ls_v2"
+        },
+        "networkProfile": {
+          "networkInterfaces": [
+            {
+              "id": "[resourceId('Microsoft.Network/networkInterfaces', parameters('networkInterfaces_vm_cloud_poc_linux_01VMNic_name'))]",
+              "properties": {
+                "deleteOption": "Delete"
+              }
+            }
+          ]
+        },
+        "osProfile": {
+          "adminUsername": "azureadmin",
+          "allowExtensionOperations": true,
+          "computerName": "[parameters('virtualMachines_vm_cloud_poc_linux_01_name')]",
+          "linuxConfiguration": {
+            "disablePasswordAuthentication": false,
+            "enableVMAgentPlatformUpdates": true,
+            "patchSettings": {
+              "assessmentMode": "ImageDefault",
+              "patchMode": "ImageDefault"
+            },
+            "provisionVMAgent": true
+          },
+          "requireGuestProvisionSignal": true,
+          "secrets": []
+        },
+        "securityProfile": {
+          "securityType": "Standard"
+        },
+        "storageProfile": {
+          "dataDisks": [],
+          "diskControllerType": "SCSI",
+          "imageReference": {
+            "offer": "ubuntu-24_04-lts",
+            "publisher": "Canonical",
+            "sku": "server",
+            "version": "latest"
+          },
+          "osDisk": {
+            "caching": "ReadWrite",
+            "createOption": "FromImage",
+            "deleteOption": "Delete",
+            "diskSizeGB": 30,
+            "managedDisk": {
+              "diskEncryptionSet": {
+                "id": "[resourceId('Microsoft.Compute/diskEncryptionSets', parameters('diskEncryptionSets_des_cloud_poc_backup_name'))]"
+              },
+              "id": "[resourceId('Microsoft.Compute/disks', concat(parameters('virtualMachines_vm_cloud_poc_linux_01_name'), '_OsDisk_1_89104acdc3d04d41a9efea6a6dfad651'))]",
+              "storageAccountType": "StandardSSD_LRS"
+            },
+            "name": "[concat(parameters('virtualMachines_vm_cloud_poc_linux_01_name'), '_OsDisk_1_89104acdc3d04d41a9efea6a6dfad651')]",
+            "osType": "Linux"
+          }
+        }
+      },
+      "tags": {
+        "BackupPlan": "CloudPoC"
+      },
+      "type": "Microsoft.Compute/virtualMachines",
+      "zones": [
+        "1"
+      ]
+    },
+    {
+      "apiVersion": "2026-04-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Compute/diskEncryptionSets', parameters('diskEncryptionSets_des_cloud_poc_backup_name'))]",
+        "[resourceId('Microsoft.Network/networkInterfaces', parameters('networkInterfaces_vm_cloud_poc_win_01VMNic_name'))]"
+      ],
+      "identity": {
+        "type": "SystemAssigned"
+      },
+      "location": "centralindia",
+      "name": "[parameters('virtualMachines_vm_cloud_poc_win_01_name')]",
+      "properties": {
+        "hardwareProfile": {
+          "vmSize": "Standard_B2ls_v2"
+        },
+        "networkProfile": {
+          "networkInterfaces": [
+            {
+              "id": "[resourceId('Microsoft.Network/networkInterfaces', parameters('networkInterfaces_vm_cloud_poc_win_01VMNic_name'))]",
+              "properties": {
+                "deleteOption": "Delete"
+              }
+            }
+          ]
+        },
+        "osProfile": {
+          "adminUsername": "azureadmin",
+          "allowExtensionOperations": true,
+          "computerName": "winpoc01",
+          "requireGuestProvisionSignal": true,
+          "secrets": [],
+          "windowsConfiguration": {
+            "enableAutomaticUpdates": true,
+            "patchSettings": {
+              "assessmentMode": "ImageDefault",
+              "patchMode": "AutomaticByOS"
+            },
+            "provisionVMAgent": true
+          }
+        },
+        "securityProfile": {
+          "securityType": "Standard"
+        },
+        "storageProfile": {
+          "dataDisks": [],
+          "diskControllerType": "SCSI",
+          "imageReference": {
+            "offer": "WindowsServer",
+            "publisher": "MicrosoftWindowsServer",
+            "sku": "2022-datacenter-g2",
+            "version": "latest"
+          },
+          "osDisk": {
+            "caching": "ReadWrite",
+            "createOption": "FromImage",
+            "deleteOption": "Delete",
+            "diskSizeGB": 127,
+            "managedDisk": {
+              "diskEncryptionSet": {
+                "id": "[resourceId('Microsoft.Compute/diskEncryptionSets', parameters('diskEncryptionSets_des_cloud_poc_backup_name'))]"
+              },
+              "id": "[resourceId('Microsoft.Compute/disks', concat(parameters('virtualMachines_vm_cloud_poc_win_01_name'), '_OsDisk_1_9ef20a73b3704aa594b5777b19f87489'))]",
+              "storageAccountType": "StandardSSD_LRS"
+            },
+            "name": "[concat(parameters('virtualMachines_vm_cloud_poc_win_01_name'), '_OsDisk_1_9ef20a73b3704aa594b5777b19f87489')]",
+            "osType": "Windows"
+          }
+        }
+      },
+      "tags": {
+        "BackupPlan": "CloudPoC"
+      },
+      "type": "Microsoft.Compute/virtualMachines",
+      "zones": [
+        "1"
+      ]
+    },
+    {
+      "apiVersion": "2026-03-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks', parameters('virtualNetworks_vnet_cloud_poc_ci_name'))]",
+        "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('networkSecurityGroups_nsg_cloud_poc_private_vm_name'))]"
+      ],
+      "name": "[concat(parameters('virtualNetworks_vnet_cloud_poc_ci_name'), '/snet-linux-az1')]",
+      "properties": {
+        "addressPrefixes": [
+          "10.1.1.0/24"
+        ],
+        "defaultOutboundAccess": false,
+        "delegations": [],
+        "networkSecurityGroup": {
+          "id": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('networkSecurityGroups_nsg_cloud_poc_private_vm_name'))]"
+        },
+        "privateEndpointNetworkPolicies": "Disabled",
+        "privateLinkServiceNetworkPolicies": "Enabled",
+        "serviceEndpoints": [
+          {
+            "locations": [
+              "centralindia",
+              "southindia"
+            ],
+            "service": "Microsoft.Storage"
+          }
+        ]
+      },
+      "type": "Microsoft.Network/virtualNetworks/subnets"
+    },
+    {
+      "apiVersion": "2026-03-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks', parameters('virtualNetworks_vnet_cloud_poc_ci_name'))]",
+        "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('networkSecurityGroups_nsg_cloud_poc_private_vm_name'))]"
+      ],
+      "name": "[concat(parameters('virtualNetworks_vnet_cloud_poc_ci_name'), '/snet-win-az2')]",
+      "properties": {
+        "addressPrefixes": [
+          "10.1.2.0/24"
+        ],
+        "defaultOutboundAccess": false,
+        "delegations": [],
+        "networkSecurityGroup": {
+          "id": "[resourceId('Microsoft.Network/networkSecurityGroups', parameters('networkSecurityGroups_nsg_cloud_poc_private_vm_name'))]"
+        },
+        "privateEndpointNetworkPolicies": "Disabled",
+        "privateLinkServiceNetworkPolicies": "Enabled",
+        "serviceEndpoints": [
+          {
+            "locations": [
+              "centralindia",
+              "southindia"
+            ],
+            "service": "Microsoft.Storage"
+          }
+        ]
+      },
+      "type": "Microsoft.Network/virtualNetworks/subnets"
+    },
+    {
+      "apiVersion": "2026-09-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_cloud_poc_ci_name'), 'snet-linux-az1')]",
+        "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_cloud_poc_ci_name'), 'snet-win-az2')]"
+      ],
+      "kind": "StorageV2",
+      "location": "centralindia",
+      "name": "[parameters('storageAccounts_stcloudpocsalman26_name')]",
+      "properties": {
+        "accessTier": "Hot",
+        "allowBlobPublicAccess": false,
+        "allowCrossTenantDelegationSas": false,
+        "allowCrossTenantReplication": false,
+        "encryption": {
+          "keySource": "Microsoft.Storage",
+          "services": {
+            "blob": {
+              "enabled": true,
+              "keyType": "Account"
+            },
+            "file": {
+              "enabled": true,
+              "keyType": "Account"
+            }
+          }
+        },
+        "minimumTlsVersion": "TLS1_2",
+        "networkAcls": {
+          "bypass": "AzureServices",
+          "defaultAction": "Deny",
+          "ipRules": [],
+          "ipv6Rules": [],
+          "virtualNetworkRules": [
+            {
+              "action": "Allow",
+              "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_cloud_poc_ci_name'), 'snet-linux-az1')]"
+            },
+            {
+              "action": "Allow",
+              "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworks_vnet_cloud_poc_ci_name'), 'snet-win-az2')]"
+            }
+          ]
+        },
+        "supportsHttpsTrafficOnly": true
+      },
+      "sku": {
+        "name": "Standard_GRS",
+        "tier": "Standard"
+      },
+      "type": "Microsoft.Storage/storageAccounts"
+    },
+    {
+      "apiVersion": "2026-09-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts/blobServices', parameters('storageAccounts_stcloudpocsalman26_name'), 'default')]",
+        "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccounts_stcloudpocsalman26_name'))]"
+      ],
+      "name": "[concat(parameters('storageAccounts_stcloudpocsalman26_name'), '/default/fs-backup')]",
+      "properties": {
+        "defaultEncryptionScope": "$account-encryption-key",
+        "denyEncryptionScopeOverride": false,
+        "immutableStorageWithVersioning": {
+          "enabled": false
+        },
+        "publicAccess": "None"
+      },
+      "type": "Microsoft.Storage/storageAccounts/blobServices/containers"
+    },
+    {
+      "apiVersion": "2026-09-01",
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts/blobServices', parameters('storageAccounts_stcloudpocsalman26_name'), 'default')]",
+        "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccounts_stcloudpocsalman26_name'))]"
+      ],
+      "name": "[concat(parameters('storageAccounts_stcloudpocsalman26_name'), '/default/hana')]",
+      "properties": {
+        "defaultEncryptionScope": "$account-encryption-key",
+        "denyEncryptionScopeOverride": false,
+        "immutableStorageWithVersioning": {
+          "enabled": false
+        },
+        "publicAccess": "None"
+      },
+      "type": "Microsoft.Storage/storageAccounts/blobServices/containers"
+    }
+  ],
+  "variables": {}
+}

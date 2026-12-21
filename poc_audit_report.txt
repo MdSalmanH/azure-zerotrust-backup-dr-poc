@@ -1,0 +1,156 @@
+========================================================================
+  AZURE ENTERPRISE BACKUP & DR POC — FULL END-TO-END AUDIT
+  Run Timestamp (UTC): 2026-12-21 06:04:45 UTC
+========================================================================
+
+[1/8] BLOCK 1A — VNET, SUBNETS, SERVICE ENDPOINTS & ZERO-INBOUND NSG
+------------------------------------------------------------------------
+VNet               CIDR         Region
+-----------------  -----------  ------------
+vnet-cloud-poc-ci  10.1.0.0/16  centralindia
+Subnet          ServiceEndpoint
+--------------  -----------------
+snet-linux-az1  Microsoft.Storage
+snet-win-az2    Microsoft.Storage
+NSG (nsg-cloud-poc-private-vm) Custom Inbound Rules: 0  (Expected: 0 -> SSH 22 & RDP 3389 blocked)
+
+[2/8] BLOCK 1B — KEY VAULT (CMK + PURGE PROTECTION) & DISK ENCRYPTION SET
+------------------------------------------------------------------------
+KeyVault             RBAC_Model    SoftDelete    PurgeProtection
+-------------------  ------------  ------------  -----------------
+kv-cloud-poc-salman  True          True          True
+DiskEncryptionSet     EncryptionType                   State
+--------------------  -------------------------------  ---------
+des-cloud-poc-backup  EncryptionAtRestWithCustomerKey  Succeeded
+
+[3/8] BLOCK 1C — PRIVATE VMS, SYSTEM MANAGED IDENTITIES & CMK OS DISKS
+------------------------------------------------------------------------
+VM                     Zone    PrivateIP    PublicIP    PowerState
+---------------------  ------  -----------  ----------  ------------
+vm-cloud-poc-linux-01  1       10.1.1.4                 VM running
+vm-cloud-poc-win-01    1       10.1.2.4                 VM running
+VM                     IdentityType    PrincipalId
+---------------------  --------------  ------------------------------------
+vm-cloud-poc-linux-01  SystemAssigned  21fc234e-fa84-4069-a55d-032bdb1d01cf
+vm-cloud-poc-win-01    SystemAssigned  1cf4d182-b72a-4f8d-bcba-0a1f95b5b279
+Disk                                                             Zone    SKU              Encryption
+---------------------------------------------------------------  ------  ---------------  -------------------------------
+vm-cloud-poc-linux-01_OsDisk_1_89104acdc3d04d41a9efea6a6dfad651  1       StandardSSD_LRS  EncryptionAtRestWithCustomerKey
+vm-cloud-poc-win-01_OsDisk_1_9ef20a73b3704aa594b5777b19f87489    1       StandardSSD_LRS  EncryptionAtRestWithCustomerKey
+
+[4/8] BLOCK 2A — GRS STORAGE, FIREWALL, CONTAINERS, LIFECYCLE & RBAC
+------------------------------------------------------------------------
+Storage             SKU           PublicBlob    MinTLS    Firewall    Subnets    DR_Region    DR_Status
+------------------  ------------  ------------  --------  ----------  ---------  -----------  -----------
+stcloudpocsalman26  Standard_GRS  False         TLS1_2    Deny        2          southindia   available
+Storage Containers:
+Container
+-----------
+fs-backup
+hana
+LifecycleRule             Enabled    Prefixes
+------------------------  ---------  ----------------------
+fs-and-hana-data-tiering  True       fs-backup/, hana/data/
+hana-log-pitr-retention   True       hana/log/
+Role                           PrincipalType     PrincipalId
+-----------------------------  ----------------  ------------------------------------
+Storage Blob Data Contributor  ServicePrincipal  21fc234e-fa84-4069-a55d-032bdb1d01cf
+Storage Blob Data Contributor  ServicePrincipal  1cf4d182-b72a-4f8d-bcba-0a1f95b5b279
+
+[5/8] BLOCK 2B — RECOVERY SERVICES VAULT, PROTECTION & BACKUP JOBS
+------------------------------------------------------------------------
+Redundancy    LockState    CRR_Enabled
+------------  -----------  -------------
+GeoRedundant  Locked       True
+SoftDelete    RetentionDays    EnhancedSecurity
+------------  ---------------  ------------------
+AlwaysON      14               AlwaysON
+ProtectedVM            ProtectionState    Health
+---------------------  -----------------  --------
+vm-cloud-poc-linux-01  Protected          Healthy
+vm-cloud-poc-win-01    Protected          Healthy
+Name                                  Operation        Status     Item Name              Backup Management Type    Start Time UTC                    Duration
+------------------------------------  ---------------  ---------  ---------------------  ------------------------  --------------------------------  --------------
+af5826a7-996a-4bcc-8583-3724b642a1c0  Backup           Completed  vm-cloud-poc-win-01    AzureIaasVM               2026-12-21T04:55:04.243884+00:00  0:41:17.744932
+aaec7230-a795-48eb-aa57-6d2054f22588  Backup           Completed  vm-cloud-poc-linux-01  AzureIaasVM               2026-12-21T04:54:55.434429+00:00  0:26:17.668643
+fd432fad-44a5-4b2b-92b8-a376b97ed9a9  ConfigureBackup  Completed  vm-cloud-poc-win-01    AzureIaasVM               2026-12-21T04:47:41.710962+00:00  0:01:10.925726
+8760fe35-0a7a-4c2e-b73f-102a9ea2e6b3  ConfigureBackup  Completed  vm-cloud-poc-linux-01  AzureIaasVM               2026-12-21T04:46:23.106844+00:00  0:01:11.272878
+
+[6/8] BLOCK 2C — RECOVERY POINTS, SOUTH INDIA CRR & >14 TB CMK SNAPSHOT
+------------------------------------------------------------------------
+--- Primary Recovery Points: vm-cloud-poc-linux-01 ---
+RecoveryPointID    TimeUTC                       Consistency
+-----------------  ----------------------------  --------------------
+1434978272519468   2026-12-21T04:55:05.9856656Z  FileSystemConsistent
+--- Primary Recovery Points: vm-cloud-poc-win-01 ---
+RecoveryPointID    TimeUTC                       Consistency
+-----------------  ----------------------------  -------------
+1425547358579247   2026-12-21T04:55:11.6468588Z  AppConsistent
+--- Secondary Region (South India) CRR Recovery Points ---
+INFO: South India CRR recovery point not visible yet (normal: initial CRR replication typically takes ~12 hours).
+--- CMK Incremental Disk Snapshots (>14 TB Daily Pattern) ---
+Snapshot                      Incremental    Encryption                       State
+----------------------------  -------------  -------------------------------  ---------
+snap-poc-linux-20261221-0544  True           EncryptionAtRestWithCustomerKey  Succeeded
+
+[7/8] BLOCK 3A — LINUX IN-VM AGENT, PRIVATE BLOBS, SHA-256 & OBSERVABILITY
+------------------------------------------------------------------------
+Enable succeeded: 
+[stdout]
+1) Backup Config (/opt/cloud-poc/conf/backup.conf):
+STORAGE_ACCOUNT="stcloudpocsalman26"
+HANA_SNAPSHOT_THRESHOLD_TB=14
+WEEKLY_FULL_DAY="Sunday"
+FS_CONTAINER="fs-backup"
+HANA_CONTAINER="hana"
+
+2) Passwordless IMDS Token & Private Storage Blob Listing:
+IMDS Token Acquisition: OK (Zero Storage Keys Used)
+   Blobs inside container [fs-backup]:
+      - linux/fs_linux_backup.tar.gz
+   Blobs inside container [hana]:
+      - data/hana_data_full.bak
+      - log/hana_log_pitr.log
+
+3) Integrity Marker SHA-256:
+96a67d2448344c092b69cd79ad635d48e540110eb678ac8a9f84ddfa0574f7d5  /opt/cloud-poc/data/integrity_marker.txt
+
+4) Observability — backup_status.json:
+{
+  "workload": "vm-cloud-poc-linux-01",
+  "storage_account": "stcloudpocsalman26",
+  "hana_policy_threshold_tb": 14,
+  "streams_uploaded": ["fs-backup/linux", "hana/data", "hana/log"],
+  "integrity_check": "MATCH",
+  "rto_seconds": 0,
+  "backup_size_bytes": 202,
+  "timestamp_utc": "2026-12-21T05:45:40Z"
+}
+
+5) Observability — backup_metrics.prom (Prometheus Format):
+# HELP backup_job_status Last backup and restore verification status (1=success, 0=failed)
+# TYPE backup_job_status gauge
+backup_job_status{workload="vm-cloud-poc-linux-01",storage="stcloudpocsalman26"} 1
+# HELP backup_restore_rto_seconds Measured restore drill RTO in seconds
+# TYPE backup_restore_rto_seconds gauge
+backup_restore_rto_seconds{workload="vm-cloud-poc-linux-01"} 0
+# HELP backup_size_bytes Uploaded backup archive size in bytes
+# TYPE backup_size_bytes gauge
+backup_size_bytes{workload="vm-cloud-poc-linux-01",stream="fs-backup"} 202
+# HELP backup_last_success_timestamp_seconds Unix timestamp of last verified backup
+# TYPE backup_last_success_timestamp_seconds gauge
+backup_last_success_timestamp_seconds{workload="vm-cloud-poc-linux-01"} 1797831940
+
+[stderr]
+
+
+[8/8] BLOCK 3B — WINDOWS IN-VM VSS HEALTH, IMDS & INTEGRITY MARKER
+------------------------------------------------------------------------
+1) Windows VSS Service: Stopped | Stable VSS Writers: 9
+2) Windows IMDS Token Acquisition: OK (Zero Storage Keys Used)
+3) Windows Integrity Marker SHA-256: 3134E7C38EAB296FFEB6864A9B0C51BBC49BBBE0661707B33377A350BACF3935
+
+
+========================================================================
+  END-TO-END AUDIT COMPLETE — ALL 8 ARCHITECT LAYERS CHECKED
+========================================================================
